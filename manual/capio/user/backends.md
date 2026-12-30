@@ -1,16 +1,29 @@
 # Multiple nodes {#capio_backends}
 
-One server runs on each node. A backend carries the data between the servers, and a discovery service lets them find each
-other.
+[TOC]
+
+One `capio_server` runs on each node. A **backend** carries metadata and file data between servers, and a **discovery
+service** lets servers find each other dynamically.
 
 ## Backends
 
-- `none`: Default. No communication between servers.
-- `mtcl`: Communication through MTCL.
-- `mpi`: Communication through MPI (only if built with MPI).
-- `mpisync`: Like `mpi`, but with blocking receives (only if built with MPI).
-- `tailnet`: Communication over a private virtual network (only if built with `-DCAPIO_ENABLE_TAILNET=ON`), see
+| Backend | Build requirement | Peer discovery | Control service | Peer-loss detection |
+|---|---|---|---|---|
+| `none` (default) | Always available | None (single node) | No | N/A |
+| `mtcl` | Always available | `mcast` or `fs` | Yes | Yes (Linux; not on macOS) |
+| `mpi` | Built with MPI (`CAPIO_HAS_MPI`) | MPI communicator | No | No |
+| `mpisync` | Built with MPI (`CAPIO_HAS_MPI`) | MPI communicator | No | No |
+| `tailnet` | `-DCAPIO_ENABLE_TAILNET=ON` | `headscale` | Yes | Yes |
+
+- `none`: Default. Single-node operation with no inter-server communication.
+- `mtcl`: Multi-protocol communication through MTCL (`TCP`, etc.). Recommended for local clusters and fast fabrics.
+- `mpi`: Non-blocking MPI communication across ranks launched together via `mpiexec` / `mpirun`.
+- `mpisync`: Like `mpi`, but using blocking receives.
+- `tailnet`: Userspace WireGuard virtual network through Headscale for cross-site / NAT-traversed deployments. See
   [Tailnet](#tailnet).
+
+When a backend detects that a peer server has disconnected (`mtcl` on Linux, `tailnet`), any client blocked waiting on
+that peer receives `EIO` instead of hanging indefinitely. MPI cannot detect peer loss or interrupt blocking waits.
 
 Use the `capio.backend.config.mtcl.*` keys to configure the MTCL backend, for example:
 

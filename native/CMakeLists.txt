@@ -41,6 +41,11 @@ FetchContent_GetProperties(yaml-cpp)
 
 # The configuration class of the server
 set(configuration ${capio_SOURCE_DIR}/capio/server/src/runtime_configuration.cpp)
+foreach (part loader renderer schema validator)
+    if (EXISTS ${capio_SOURCE_DIR}/capio/server/src/runtime_configuration_${part}.cpp)
+        list(APPEND configuration ${capio_SOURCE_DIR}/capio/server/src/runtime_configuration_${part}.cpp)
+    endif ()
+endforeach ()
 if (EXISTS ${capio_SOURCE_DIR}/capio/server/src/json_writer.cpp) # the class of CAPIO_COMMIT needs it
     list(APPEND configuration ${capio_SOURCE_DIR}/capio/server/src/json_writer.cpp)
 endif ()
