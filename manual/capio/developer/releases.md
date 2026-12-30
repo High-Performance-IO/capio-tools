@@ -3,7 +3,7 @@
 The [CI pipeline](https://github.com/High-Performance-IO/capio/actions/workflows/ci-tests.yaml) runs in stages, and a
 failure stops the stages that follow:
 
-1. Unit tests on every supported compiler, tests in the Docker image, and multinode tests
+1. Unit tests on every supported compiler, tests in the Docker image, multinode tests, and tailnet tests
 2. Upload of the coverage reports to Codecov
 3. `clang-format` and `codespell` checks
 4. Check of the Doxygen comments, tests with sanitizers, and the memory allocator benchmark

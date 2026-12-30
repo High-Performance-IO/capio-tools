@@ -21,12 +21,14 @@ docker build -t capio .
 
 ### Requirements
 
-- Linux, with the GNU C library
-- `cmake >= 3.15`, `git`, `pkg-config` and a build tool such as `make` or `ninja`
-- A `C++17` (or newer) compiler. CI tests GCC 12–16 and Clang 13–23, on x86_64 and ARM64
+- Linux with the GNU C library (full support: `capio_server`, `libcapio_posix.so`, and `libcapio_posix_fs.so`), or
+  macOS on Apple Silicon (experimental: `capio_server` only, for use with PyCAPIO; not intended for production)
+- `cmake >= 3.15`, `git`, `pkg-config`, and a build tool such as `make` or `ninja`
+- A `C++17` (or newer) compiler. CI tests GCC 12–16 and Clang 13–23 on Linux x86_64 and ARM64
 - `pthreads`
 - Optionally, MPI. When CMake finds it, CAPIO builds the `mpi` and `mpisync` server backends. Otherwise CAPIO builds
-  without MPI support, and the `mtcl` backend remains available
+  without MPI support, and the `mtcl` and `tailnet` backends remain available
+- Optionally, Go (or a pre-installed `libtailscale`) when enabling `-DCAPIO_ENABLE_TAILNET=ON`
 
 ### Dependencies
 
@@ -63,7 +65,11 @@ directory (`<dir>/lib` or `<dir>/lib64`) to `LD_LIBRARY_PATH`.
 - `-DCAPIO_LOG=TRUE` (default `FALSE`): Enable logging. Only takes effect in `Debug` builds.
 - `-DCAPIO_BUILD_TESTS=TRUE` (default `FALSE`): Build the test suite.
 - `-DCAPIO_BUILD_SERVER=FALSE` (default `TRUE`): Skip building `capio_server`.
-- `-DCAPIO_BUILD_POSIX=FALSE` (default `TRUE`): Skip building the interception libraries.
+- `-DCAPIO_BUILD_POSIX=FALSE` (default `TRUE` on Linux, `FALSE` on macOS): Skip building the interception libraries.
+- `-DCAPIO_ENABLE_TAILNET=ON` (default `OFF`): Build the `tailnet` backend and `headscale` discovery service. See
+  [Tailnet](tailnet.md).
+- `-DCAPIO_TAILNET_LIBTAILSCALE=OFF` (default `ON` when `CAPIO_ENABLE_TAILNET=ON`): Disable the real `libtailscale`
+  transport (used for building and running unit tests with a fake transport without Go).
 - `-DCAPIO_MEMORY_CHECKS=<full|fast|none>` (default `full`): How the server checks node memory before allocating
   buffers.
 - `-DCAPIO_SANITIZERS=address,undefined` (default empty): Build the server and the unit tests with these sanitizers.
@@ -78,7 +84,8 @@ If a requested file buffer is larger than the memory reported by `CAPIO_MEMORY_C
 that memory, and a warning is printed when it is less than 10% of the requested size:
 
 - `full`: reads `MemAvailable` from `/proc/meminfo` (free memory plus reclaimable cache). This is the only way to know
-  the memory that is actually allocatable.
-- `fast`: reads only the free memory with `sysconf`, without file I/O. It ignores reclaimable cache, so allocations
-  may be capped more than needed.
+  the memory that is actually allocatable on Linux. On macOS, where `/proc/meminfo` does not exist, `full` behaves like
+  `fast`.
+- `fast`: reads only the available physical memory via `sysconf` (Mach VM free + inactive pages on macOS), without file
+  I/O. On Linux it ignores reclaimable cache, so allocations may be capped more than needed.
 - `none`: disables the check.

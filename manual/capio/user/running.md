@@ -53,22 +53,39 @@ and start the server with it:
 capio_server capio.yaml
 ```
 
-`capio_server --genconf > capio.yaml` writes a template that documents every setting. A single setting can also be
-given on the command line, without a file: `capio_server -o capiocl.config_path=conf.json`.
+`capio_server --genconf > capio.yaml` writes a commented template documenting every setting with its default, and
+`capio_server capio.yaml --print-config` prints the resolved configuration that the server would run with. A single
+setting can also be overridden on the command line, with or without a YAML file:
 
-All the settings are described in [Server options](options.md). To start a server without a CAPIO-CL configuration file,
-leave `capiocl.config_path` unset.
+```bash
+capio_server -o capiocl.config_path=conf.json
+```
+
+All settings and their precedence order (built-in default, environment variable, YAML file, `-o KEY=VALUE`) are
+described in [Server options](options.md). To start a server without a CAPIO-CL configuration file, leave
+`capiocl.config_path` unset.
 
 ## Launch the applications
 
-Set the environment variables and preload the interception library:
+Set the environment variables and preload the interception library. Because CAPIO synchronizes producers and consumers
+automatically, both steps can be started concurrently:
 
 ```bash
-CAPIO_DIR=your_capiodir          \
+# Step 1: producer
+CAPIO_DIR=/tmp/my_capio_dir      \
 CAPIO_WORKFLOW_NAME=my_workflow  \
 CAPIO_APP_NAME=writer            \
 LD_PRELOAD=libcapio_posix.so     \
-./your_app <args>
+./writer_app <args> &
+
+# Step 2: consumer (blocks automatically until writer makes each file available)
+CAPIO_DIR=/tmp/my_capio_dir      \
+CAPIO_WORKFLOW_NAME=my_workflow  \
+CAPIO_APP_NAME=reader            \
+LD_PRELOAD=libcapio_posix.so     \
+./reader_app <args> &
+
+wait
 ```
 
 > [!WARNING]
@@ -76,10 +93,26 @@ LD_PRELOAD=libcapio_posix.so     \
 > `CAPIO_WORKFLOW_NAME` and `CAPIO_APP_NAME` are not set, they default to `CAPIO` and `default_app`, which will not
 > match the steps described in your CAPIO-CL configuration file.
 
+> [!TIP]
+> Ensure every `capio_server` is up before launching preloaded applications: each client blocks in its initial
+> handshake until the local server for `CAPIO_WORKFLOW_NAME` accepts it.
+
 ## Shut down the servers
 
-To shut down a server, send it `SIGTERM` or `SIGINT` (e.g. `killall capio_server`). The server releases its resources
-and exits.
+To shut down a server cleanly, send it `SIGTERM` or `SIGINT` (e.g. `killall capio_server`). The server stops its
+remote listener and worker threads, unlinks its shared memory objects, and exits.
+
+### Recovering from an unclean server exit
+
+`capio_server` creates a shared-memory canary for each workflow to prevent two servers for the same
+`CAPIO_WORKFLOW_NAME` from running on the same node. If a server crashes or is killed with `SIGKILL`, stale shared
+memory segments can remain under `/dev/shm` and stop the next server from starting. Clean them up before restarting:
+
+```bash
+rm -f /dev/shm/CAPIO* /dev/shm/sem.CAPIO*
+```
+
+(Replace `CAPIO` with your `CAPIO_WORKFLOW_NAME` if you used a custom workflow name.)
 
 ## Examples
 
