@@ -3,6 +3,8 @@
 
 mod canvas;
 mod charts;
+#[cfg(target_os = "linux")]
+mod desktop;
 mod details;
 mod docs;
 mod fmt;
@@ -427,6 +429,8 @@ pub struct App {
 
 /// Open the window, and keep it until it is closed.
 pub fn run(dashboard: Arc<Dashboard>) -> Result<()> {
+    #[cfg(target_os = "linux")]
+    desktop::install();
     let icon = egui_extras::image::load_svg_bytes_with_size(
         // the Dock of macOS shows it as it is, and the window of X11 too
         include_bytes!("../../assets/icons/app.svg"),
@@ -438,10 +442,17 @@ pub fn run(dashboard: Arc<Dashboard>) -> Result<()> {
         &Default::default(),
     )
     .ok()
-    .map(|image| egui::IconData {
-        width: image.resolution()[0] as u32,
-        height: image.resolution()[1] as u32,
-        rgba: image.as_raw().to_vec(),
+    .map(|image| {
+        // The image is premultiplied, while IconData wants the colours straight
+        let mut rgba = Vec::with_capacity(image.pixels().len() * 4);
+        for pixel in image.pixels() {
+            rgba.extend_from_slice(&pixel.to_srgba_unmultiplied());
+        }
+        egui::IconData {
+            width: image.resolution()[0] as u32,
+            height: image.resolution()[1] as u32,
+            rgba,
+        }
     });
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("capio-tools")

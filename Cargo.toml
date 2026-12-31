@@ -11,7 +11,7 @@ rust-version = "1.95"
 default = ["window"]
 # Without it there are only the commands, and the program can be static: the window needs the
 # graphics libraries of the system.
-window = ["dep:eframe", "dep:egui", "dep:egui_extras", "dep:egui_plot", "dep:rfd", "dep:open", "dep:wry"]
+window = ["dep:eframe", "dep:egui", "dep:egui_extras", "dep:egui_plot", "dep:rfd", "dep:open", "dep:winit", "dep:wry"]
 
 [dependencies]
 anyhow = "1.0.105"
@@ -32,6 +32,11 @@ socket2 = "0.6"
 tokio = { version = "1", features = ["sync"] }
 unicode-width = "0.2.3"
 ureq = { version = "3.6.0", features = ["json"] }
+
+# Keep the window decorations of the desktop: disabling eframe's default features also disables
+# winit's default features, which otherwise leave Wayland with a basic fallback frame.
+[target.'cfg(target_os = "linux")'.dependencies]
+winit = { version = "0.30", optional = true, default-features = false, features = ["wayland-csd-adwaita", "wayland-dlopen"] }
 
 # the manual in the window: WKWebView, which macOS has. Linux opens it in the browser.
 [target.'cfg(target_os = "macos")'.dependencies]
