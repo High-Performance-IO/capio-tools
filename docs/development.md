@@ -47,5 +47,4 @@ cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 cargo clippy --all-targets --no-default-features -- -D warnings
 ```
 
-The tests need no CAPIO server and no tailnet. `CAPIO_SOURCE_DIR=/path/to/capio` builds with a local copy of CAPIO. A tag `vX.Y.Z` that matches `Cargo.toml` makes a
-release.
+The tests need no CAPIO server and no tailnet. `CAPIO_SOURCE_DIR=/path/to/capio` builds with a local copy of CAPIO. Bumping `version` in `Cargo.toml` (and `Cargo.lock`) on `master` automatically creates tag `vX.Y.Z` and publishes a release once CI passes; pushing a matching `vX.Y.Z` tag also triggers a release.

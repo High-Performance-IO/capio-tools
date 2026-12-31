@@ -5,6 +5,9 @@ on:
     branches: [master]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -67,3 +70,12 @@ jobs:
         with:
           name: capio-tools-macos-arm64
           path: capio-tools-macos-arm64.dmg
+
+  release:
+    name: Release
+    needs: [check, macos]
+    # Only what passed every check on master: not a pull request
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+    uses: ./.github/workflows/release.yml
+    permissions:
+      contents: write
