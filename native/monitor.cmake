@@ -48,7 +48,7 @@ else ()
 endif ()
 add_custom_command(OUTPUT ${tailscale_archive}
         COMMAND ${CMAKE_COMMAND} -E env CGO_ENABLED=1 CC=${CMAKE_C_COMPILER}
-        ${GO_EXECUTABLE} build -trimpath -buildmode=c-archive "-ldflags=-s -w" -o ${go_archive} .
+        ${GO_EXECUTABLE} build -buildvcs=false -trimpath -buildmode=c-archive "-ldflags=-s -w" -o ${go_archive} .
         COMMAND ${go_finish}
         DEPENDS ${libtailscale_SOURCE_DIR}/go.mod
         WORKING_DIRECTORY ${libtailscale_SOURCE_DIR}
