@@ -73,15 +73,8 @@ fn settings_of(pid: u32, token: Option<&str>) -> Result<CapioConfig> {
     let (file, overrides) = arguments(read("cmdline")?.into_iter().skip(1));
     let mut command = Command::new("/proc/self/exe");
     command.env_clear();
-    for variable in read("environ")? {
-        let bytes = variable.as_bytes();
-        if let Some(equals) = bytes.iter().position(|byte| *byte == b'=')
-            && bytes.starts_with(b"CAPIO_")
-        {
-            let (name, value) = (&bytes[..equals], &bytes[equals + 1..]);
-            let text = |bytes: &[u8]| OsString::from_vec(bytes.to_vec());
-            command.env(text(name), text(value));
-        }
+    for (name, value) in environment(&read("environ")?) {
+        command.env(name, value);
     }
     if let Some(file) = file {
         command.arg("--config").arg(seen_by(&process, &file));
@@ -103,6 +96,27 @@ fn settings_of(pid: u32, token: Option<&str>) -> Result<CapioConfig> {
         values[TOKEN] = token.into(); // not an argument, which every user of the machine sees
     }
     Ok(CapioConfig::from_reply(values))
+}
+
+/// Environment variables of a server to pass to `resolve-configuration`: every valid variable
+/// (needed for `CAPIO_*` settings and `${ENV_VAR}` references in YAML), except dynamic-linker
+/// `LD_*` variables that could alter loading `/proc/self/exe`.
+fn environment(variables: &[OsString]) -> Vec<(OsString, OsString)> {
+    variables
+        .iter()
+        .filter_map(|variable| {
+            let bytes = variable.as_bytes();
+            let equals = bytes.iter().position(|byte| *byte == b'=')?;
+            let (name, value) = (&bytes[..equals], &bytes[equals + 1..]);
+            if name.is_empty() || name.starts_with(b"LD_") {
+                return None;
+            }
+            Some((
+                OsString::from_vec(name.to_vec()),
+                OsString::from_vec(value.to_vec()),
+            ))
+        })
+        .collect()
 }
 
 /// The strings of a list where a NUL ends each.
@@ -171,5 +185,21 @@ mod tests {
         assert!(error.contains("no capio_server runs"), "{error}");
         // a process that ended meanwhile
         assert!(place(&[u32::MAX], None).is_err());
+    }
+
+    #[test]
+    fn server_environment_forwards_yaml_variables_and_skips_loader_vars() {
+        let raw = b"CAPIO_CONTROL_TOKEN=tok\0MY_SECRET=val=1\0LD_PRELOAD=/tmp/x.so\0LD_LIBRARY_PATH=/tmp\0=empty\0NO_EQUALS\0";
+        let forwarded: Vec<(String, String)> = environment(&words(raw))
+            .into_iter()
+            .map(|(k, v)| (k.to_string_lossy().into(), v.to_string_lossy().into()))
+            .collect();
+        assert_eq!(
+            forwarded,
+            vec![
+                ("CAPIO_CONTROL_TOKEN".into(), "tok".into()),
+                ("MY_SECRET".into(), "val=1".into()),
+            ]
+        );
     }
 }

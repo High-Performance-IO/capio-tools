@@ -1,6 +1,6 @@
 [package]
 name = "capio-tools"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 description = "Tools for CAPIO in a window: describe a workflow, configure the servers, watch and steer them"
 license = "MIT"

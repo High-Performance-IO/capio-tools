@@ -1,10 +1,14 @@
 name: Release
 
-# A tag such as v0.1.0 makes a release with the program for Linux and macOS. The command-line binaries for
-# Linux are static (musl), so that they run on any distribution, whatever its glibc; the window comes as a
-# .deb for Debian and Ubuntu and as capio-tools.app, in a disk image, for macOS.
+# Called by ci.yml once every check passes on a push to master, or triggered directly by a tag such
+# as v0.3.0. When Cargo.toml names a version that has no tag yet, this workflow builds the program
+# for Linux and macOS and publishes the GitHub release (creating the vX.Y.Z tag on the tested
+# commit). The command-line binaries for Linux are static (musl), so that they run on any
+# distribution, whatever its glibc; the window comes as a .deb for Debian and Ubuntu and as
+# capio-tools.app, in a disk image, for macOS.
 
 on:
+  workflow_call:
   push:
     tags: ["v*"]
 
@@ -12,7 +16,42 @@ permissions:
   contents: read
 
 jobs:
+  version:
+    name: Check Cargo.toml version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      should_release: ${{ steps.version.outputs.should_release }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read the version from Cargo.toml
+        id: version
+        run: |
+          VERSION="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')"
+          TAG="v${VERSION}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$([[ "$VERSION" == *-* ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            if [ "${GITHUB_REF_NAME}" != "${TAG}" ]; then
+              echo "::error::Tag ${GITHUB_REF_NAME} does not match Cargo.toml version ${VERSION}"
+              exit 1
+            fi
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          elif git ls-remote --exit-code --tags origin "refs/tags/${TAG}" > /dev/null; then
+            echo "Tag ${TAG} already exists: skipping release."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Tag ${TAG} does not exist yet: releasing ${TAG}."
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          fi
+
   manual:
+    needs: version
+    if: ${{ needs.version.outputs.should_release == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -25,7 +64,8 @@ jobs:
           path: target/manual/html
 
   build:
-    needs: manual
+    needs: [version, manual]
+    if: ${{ needs.version.outputs.should_release == 'true' }}
     strategy:
       matrix:
         include:
@@ -35,11 +75,9 @@ jobs:
             arch: aarch64
     runs-on: ${{ matrix.runner }}
     env:
-      NAME: capio-tools-${{ github.ref_name }}-linux-${{ matrix.arch }}-commands
+      NAME: capio-tools-${{ needs.version.outputs.tag }}-linux-${{ matrix.arch }}-commands
     steps:
       - uses: actions/checkout@v7
-      - name: The tag is the version of Cargo.toml
-        run: test "$GITHUB_REF_NAME" = "v$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')"
       - uses: actions/download-artifact@v8
         with:
           name: manual
@@ -66,7 +104,8 @@ jobs:
           path: ${{ env.NAME }}.tar.gz
 
   application:
-    needs: manual
+    needs: [version, manual]
+    if: ${{ needs.version.outputs.should_release == 'true' }}
     strategy:
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
@@ -87,9 +126,12 @@ jobs:
       - run: cargo test --release --locked
       - run: cargo build --release --locked
       - name: Pack
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
-          package="capio-tools-$GITHUB_REF_NAME-$(dpkg --print-architecture).deb"
-          packaging/deb.sh target/release/capio-tools "${GITHUB_REF_NAME#v}" "$package"
+          package="capio-tools-${TAG}-$(dpkg --print-architecture).deb"
+          packaging/deb.sh target/release/capio-tools "${VERSION}" "$package"
           sudo apt-get update -q
           sudo apt-get install -y --no-install-recommends "./$package"
           capio-tools --version
@@ -100,7 +142,8 @@ jobs:
           path: ${{ env.PACKAGE }}
 
   macos:
-    needs: manual
+    needs: [version, manual]
+    if: ${{ needs.version.outputs.should_release == 'true' }}
     runs-on: macos-latest
     env:
       CAPIO_MANUAL_DIR: ${{ github.workspace }}/manual-html
@@ -118,10 +161,13 @@ jobs:
       - run: cargo test --release --locked
       - run: cargo build --release --locked
       - name: Pack
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           brew install librsvg
-          image="capio-tools-$GITHUB_REF_NAME-macos-arm64.dmg"
-          packaging/macos.sh target/release/capio-tools "${GITHUB_REF_NAME#v}" "$image"
+          image="capio-tools-${TAG}-macos-arm64.dmg"
+          packaging/macos.sh target/release/capio-tools "${VERSION}" "$image"
           echo "IMAGE=$image" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v7
         with:
@@ -129,16 +175,25 @@ jobs:
           path: ${{ env.IMAGE }}
 
   release:
-    needs: [build, application, macos]
+    needs: [version, build, application, macos]
+    if: ${{ needs.version.outputs.should_release == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.version.outputs.tag }}
+      PRERELEASE: ${{ needs.version.outputs.prerelease }}
     steps:
       - uses: actions/download-artifact@v8
         with:
-          pattern: capio-tools-*
+          pattern: capio-tools-${{ needs.version.outputs.tag }}-*
           merge-multiple: true
       - run: sha256sum *.tar.gz *.deb *.dmg > SHA256SUMS
-      - run: gh release create "$GITHUB_REF_NAME" *.tar.gz *.deb *.dmg SHA256SUMS --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+      - name: Create GitHub Release
+        run: |
+          args=(--repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --generate-notes)
+          if [ "$PRERELEASE" = "true" ]; then
+            args+=(--prerelease)
+          fi
+          gh release create "$TAG" *.tar.gz *.deb *.dmg SHA256SUMS "${args[@]}"

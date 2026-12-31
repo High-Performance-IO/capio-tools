@@ -11,8 +11,8 @@ set(CALF_LOG OFF CACHE BOOL "" FORCE)
 option(CAPIO_TOOLS_MONITOR "Build what the monitor needs, with libtailscale: it needs Go" OFF)
 
 # The versions of what is wrapped. To move to a newer one, change it here.
-set(CAPIO_CL_TAG v2.3.0)
-set(CAPIO_COMMIT 74233670d81b6adffd18bb45fcefa3bd30947374)
+set(CAPIO_CL_TAG v2.3.2)
+set(CAPIO_COMMIT c1effae769a31f1651358a0e309d94d7fd14da82)
 
 # Always the versions that CAPIO-CL asks for, not those of the machine
 foreach (package tomlplusplus jsoncons yaml-cpp CALF)
@@ -64,7 +64,10 @@ target_include_directories(capio_tools PRIVATE
 target_compile_definitions(capio_tools PRIVATE
         CAPIO_VERSION="capio-tools" CAPIO_HAS_MPI YAML_CPP_STATIC_DEFINE _LARGEFILE64_SOURCE=1)
 if (APPLE)
-    # what CAPIO takes from Linux
+    # what CAPIO and capio-tools take from Linux
+    if (EXISTS ${capio_SOURCE_DIR}/capio/common/platform.hpp)
+        target_compile_definitions(capio_tools PRIVATE CAPIO_HAS_PLATFORM_HPP=1)
+    endif ()
     target_include_directories(capio_tools PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/darwin)
     target_compile_options(capio_tools PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/darwin/compat.h)
 endif ()
