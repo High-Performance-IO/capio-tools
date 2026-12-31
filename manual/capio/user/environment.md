@@ -5,6 +5,29 @@
 For `capio_server`, environment variables override built-in defaults, while settings in a YAML configuration file or
 `-o KEY=VALUE` flags override environment variables. See [Server options](options.md).
 
+## References inside YAML files
+
+A scalar value in the server's YAML configuration file can reference any environment variable as `${ENV_VAR}`. CAPIO
+expands the reference when loading the file, before converting the value to the option's type:
+
+```yaml
+capio:
+  backend:
+    config:
+    - tailnet:
+        control_url: "https://${HEADSCALE_HOST}:443"
+        auth_key: "${TAILNET_AUTH_KEY}"
+  control:
+    token: "${CAPIO_MONITOR_TOKEN}"
+```
+
+The expansion is single-pass: a value inserted from one variable is not expanded again. Use `$${ENV_VAR}` to write a
+literal `${ENV_VAR}` without looking it up. An unset variable, an unclosed reference, or an invalid variable name stops
+the server with a configuration error. An empty variable expands to an empty string.
+
+The dedicated `CAPIO_*` variables listed below are read directly and are not expanded, and `-o KEY=VALUE` overrides are
+not expanded either.
+
 ## Server and application
 
 These variables must match between the `capio_server` on a node and all preloaded applications connecting to it:
