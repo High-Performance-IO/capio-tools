@@ -24,22 +24,21 @@
 
 namespace {
 
-/// Every request of the protocol. The numbers are those that CAPIO does not have yet: a server answers
-/// that it does not know them.
+/// Every request of the protocol.
 constexpr std::pair<const char *, int> REQUESTS[] = {
     {"HELLO", CAPIO_CONTROL_REQUEST_HELLO},
     {"INFO", CAPIO_CONTROL_REQUEST_INFO},
     {"PEERS", CAPIO_CONTROL_REQUEST_PEERS},
-    {"CLIENTS", 3},
-    {"FILES", 4},
-    {"WAITERS", 5},
-    {"PING", 6},
-    {"PROBE", 7},
-    {"COMMIT", 8},
-    {"RELEASE", 9},
-    {"HISTORY", 10},
+    {"CLIENTS", CAPIO_CONTROL_REQUEST_CLIENTS},
+    {"FILES", CAPIO_CONTROL_REQUEST_FILES},
+    {"WAITERS", CAPIO_CONTROL_REQUEST_WAITERS},
+    {"PING", CAPIO_CONTROL_REQUEST_PING},
+    {"PROBE", CAPIO_CONTROL_REQUEST_PROBE},
+    {"COMMIT", CAPIO_CONTROL_REQUEST_COMMIT},
+    {"RELEASE", CAPIO_CONTROL_REQUEST_RELEASE},
+    {"HISTORY", CAPIO_CONTROL_REQUEST_HISTORY},
     {"CONFIG", CAPIO_CONTROL_REQUEST_CONFIG},
-    {"READ", 12},
+    {"READ", CAPIO_CONTROL_REQUEST_READ},
 };
 
 /// How many monitors of one user may be in the tailnet from this machine
