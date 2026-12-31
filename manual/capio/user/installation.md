@@ -21,8 +21,9 @@ docker build -t capio .
 
 ### Requirements
 
-- Linux with the GNU C library (full support: `capio_server`, `libcapio_posix.so`, and `libcapio_posix_fs.so`), or
-  macOS on Apple Silicon (experimental: `capio_server` only, for use with PyCAPIO; not intended for production)
+- Linux with the GNU C library (full support: `capio_server`, `libcapio_posix.so`, `libcapio_posix_fs.so`, `libcapio.so`,
+  and `libcapio_fs.so`), or macOS on Apple Silicon (experimental: `capio_server`, `libcapio.dylib`, and
+  `libcapio_fs.dylib`, for use with `libcapio` and PyCAPIO; not intended for production)
 - `cmake >= 3.15`, `git`, `pkg-config`, and a build tool such as `make` or `ninja`
 - A `C++17` (or newer) compiler. CI tests GCC 12–16 and Clang 13–23 on Linux x86_64 and ARM64
 - `pthreads`
@@ -66,6 +67,8 @@ directory (`<dir>/lib` or `<dir>/lib64`) to `LD_LIBRARY_PATH`.
 - `-DCAPIO_BUILD_TESTS=TRUE` (default `FALSE`): Build the test suite.
 - `-DCAPIO_BUILD_SERVER=FALSE` (default `TRUE`): Skip building `capio_server`.
 - `-DCAPIO_BUILD_POSIX=FALSE` (default `TRUE` on Linux, `FALSE` on macOS): Skip building the interception libraries.
+- `-DCAPIO_BUILD_LIBCAPIO=FALSE` (default `TRUE` on Linux and macOS): Skip building the non-interception `libcapio` and
+  `libcapio_fs` client libraries (see [Embedding CAPIO without interception](libcapio.md)).
 - `-DCAPIO_ENABLE_TAILNET=ON` (default `OFF`): Build the `tailnet` backend and `headscale` discovery service. See
   [Tailnet](tailnet.md).
 - `-DCAPIO_TAILNET_LIBTAILSCALE=OFF` (default `ON` when `CAPIO_ENABLE_TAILNET=ON`): Disable the real `libtailscale`

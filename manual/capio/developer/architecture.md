@@ -8,8 +8,9 @@
 |---|---|
 | `capio/common` | Shared protocol constants (`requests.hpp`, `control.hpp`, `constants.hpp`), shared-memory ring buffers (`Queue`, `CircularBuffer`, `SPSCQueue`), named semaphores, path helpers, `linux_dirent64`, and macOS compatibility (`platform.hpp`) |
 | `capio/posix` | Preloaded POSIX interception library (`libcapio_posix.so` and `libcapio_posix_fs.so`) |
+| `capio/libcapio` | Non-interception client libraries (`libcapio` and `libcapio_fs`) behind `CapioClient` and `CapioServer` (`libcapio.hpp`) |
 | `capio/server` | `capio_server` daemon managing storage, clients, CAPIO-CL coordination, remote backends, and the control service |
-| `capio/tests` | Unit (`posix`, `server`, `syscall`), FS-streaming, multinode Docker integration, and allocator benchmark tests |
+| `capio/tests` | Unit (`posix`, `libcapio`, `server`, `syscall`), FS-streaming, multinode Docker integration, and allocator benchmark tests |
 
 ## End-to-end request flow
 
@@ -68,8 +69,23 @@ All file paths exchanged between clients and servers are **virtual paths** where
      (`client_requests`). Forked children defer initialization until `ThreadContext::settle()` to avoid allocating
      under glibc's fork malloc lock.
    - `Kernel` (`utils/kernel.hpp`, `src/kernel.cpp`) wraps every raw kernel syscall CAPIO makes itself via
-     `syscall_no_intercept`, preventing re-entrant interception and allowing non-intercepted hosts (such as PyCAPIO) to
-     substitute their own implementation.
+     `syscall_no_intercept`, preventing re-entrant interception and allowing non-intercepted hosts (`capio/libcapio`,
+     PyCAPIO) to substitute a libc-backed implementation (`capio/libcapio/src/kernel_libc.cpp`).
+
+## Non-interception client libraries (`capio/libcapio`)
+
+`capio/libcapio` compiles the same `capio/posix/src/*.cpp` handler classes in both `MEMORY_MODE` (`libcapio`) and
+`FS_MODE` (`libcapio_fs`), substituting `capio/libcapio/src/kernel_libc.cpp` for `capio/posix/src/kernel.cpp` so there
+is no dependency on `libsyscall_intercept` and both libraries build on Linux and macOS:
+
+- `CapioClient` (`capio/libcapio/include/libcapio.hpp`, `src/capio_client.cpp`) maintains a process-shared
+  `ThreadContext` serialized by an internal mutex, runs CAPIO handlers directly, falls back to libc when disconnected or
+  on `CAPIO_TO_KERNEL`, translates `CapioUnimplementedException` to `CapioUnsupportedError`, and applies the
+  non-interception rules (path resolution, `O_APPEND` EOF seek, cross-boundary `-EXDEV`, root-removal checks, memory
+  `fsync`, and fork hooks).
+- `CapioServer` (`src/capio_server.cpp`) optionally serializes `capio_server` startup across processes via an exclusive
+  shared-memory bootstrap lock, tracks active workflow processes with a shared `flock` file, and stops the spawned
+  server once the last workflow process disconnects.
 
 ## Server (`capio/server`)
 

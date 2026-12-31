@@ -6,9 +6,10 @@ This guide is for those who run workflows with CAPIO. It requires no knowledge o
 2. @subpage capio_installation "Installation": Spack, Docker and build from source.
 3. @subpage capio_running "Running a workflow": configuration file, servers and applications.
 4. @subpage capio_fs_streaming "Streaming through the file system": the `libcapio_posix_fs.so` library.
-5. @subpage capio_backends "Multiple nodes": communication backends and discovery.
-6. @subpage capio_tailnet "Tailnet": servers in different sites, and setup of a Headscale server.
-7. @subpage capio_control "Control service": let a monitor connect to the servers.
-8. @subpage capio_options "Server options" and @subpage capio_environment "environment variables".
-9. @subpage capio_limitations "Upgrading and known limitations".
-10. @subpage capio_citing "Citing CAPIO".
+5. @subpage capio_libcapio "Embedding CAPIO without interception (libcapio)": linking `libcapio` / `libcapio_fs` directly on Linux and macOS.
+6. @subpage capio_backends "Multiple nodes": communication backends and discovery.
+7. @subpage capio_tailnet "Tailnet": servers in different sites, and setup of a Headscale server.
+8. @subpage capio_control "Control service": let a monitor connect to the servers.
+9. @subpage capio_options "Server options" and @subpage capio_environment "environment variables".
+10. @subpage capio_limitations "Upgrading and known limitations".
+11. @subpage capio_citing "Citing CAPIO".

@@ -27,8 +27,8 @@ CAPIO 2.0 is not a drop-in replacement for 1.0. Check your launch scripts:
   a server that already holds a copy of a file may report the ones from before a change made through another server.
 - With `libcapio_posix.so`, a file renamed out of `CAPIO_DIR` is not written to the file system
   ([#343](https://github.com/High-Performance-IO/capio/issues/343)).
-- On macOS (experimental), only `capio_server` is built (no POSIX interception library), and MTCL does not report when
-  a peer server leaves, so clients waiting on a lost peer stay blocked.
+- On macOS (experimental), `capio_server`, `libcapio`, and `libcapio_fs` are built (no `LD_PRELOAD` POSIX interception
+  libraries), and MTCL does not report when a peer server leaves, so clients waiting on a lost peer stay blocked.
 - With the `mpi` and `mpisync` backends, peer disconnections cannot be detected and blocked remote waits cannot be
   interrupted.
 
