@@ -32,7 +32,7 @@ for how these subsystems interact at runtime.
 | Interception & dispatch | `Interceptor`, `CapioSyscallAdapter` |
 | Syscall handlers | `CapioOpen`, `CapioClose`, `CapioRead`, `CapioWrite`, `CapioSeek`, `CapioStat`, `CapioDirectory`, `CapioMetadata`, `CapioDescriptor`, `CapioCopy`, `CapioProcess`, `CapioUring` |
 | Process & thread state | `ProcessState`, `ThreadContext`, `Cache`, `WriteCache`, `ReadCache`, `ConsentCache`, `ReadCacheFS`, `ClientRequests`, `PathResolver` |
-| Descriptors & raw syscalls | `FileDescriptorTable`, `DescriptorObject`, `FileObject`, `CapioRing`, `Kernel` |
+| Descriptors & raw syscalls | `FileDescriptorTable`, `FileDescriptorSnapshot`, `DescriptorObject`, `FileObject`, `CapioRing`, `Kernel` |
 
 ### Server (`capio/server`)
 
