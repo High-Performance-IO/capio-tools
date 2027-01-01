@@ -40,6 +40,9 @@ These variables must match between the `capio_server` on a node and all preloade
 | `CALF_LOG_DIR` | — | `./capio_logs` | Output directory for CALF trace/log files (requires `-DCAPIO_LOG=TRUE` in Debug builds). |
 | `CALF_LOG_PREFIX` | — | — | Filename prefix for CALF log files (requires `-DCAPIO_LOG=TRUE` in Debug builds). |
 
+The per-thread `Cache` facade delegates these queues and the FS-variant consent/readability state to separate
+`WriteCache`, `ReadCache`, `ConsentCache`, and `ReadCacheFS` classes. This layout does not change the settings above.
+
 ## Server only
 
 | Variable | Server config key | Default | Purpose |

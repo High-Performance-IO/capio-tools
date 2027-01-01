@@ -66,8 +66,9 @@ All file paths exchanged between clients and servers are **virtual paths** where
      and directories, `CapioRing` for `io_uring` instances). Its lock is non-recursive, protected across `fork()`, and
      serialized to `/dev/shm` via `createSnapshot()` across `exec()`.
    - `ThreadContext` (`thread_context`) owns each thread's `Cache` (`cache`) and `ClientRequests`
-     (`client_requests`). Forked children defer initialization until `ThreadContext::settle()` to avoid allocating
-     under glibc's fork malloc lock.
+     (`client_requests`). The `Cache` facade delegates to `WriteCache`, `ReadCache`, `ConsentCache`, and
+     `ReadCacheFS`, each in its own `utils/*_cache.hpp` and `src/*_cache.cpp` pair. Forked children defer
+     initialization until `ThreadContext::settle()` to avoid allocating under glibc's fork malloc lock.
    - `Kernel` (`utils/kernel.hpp`, `src/kernel.cpp`) wraps every raw kernel syscall CAPIO makes itself via
      `syscall_no_intercept`, preventing re-entrant interception and allowing non-intercepted hosts (`capio/libcapio`,
      PyCAPIO) to substitute a libc-backed implementation (`capio/libcapio/src/kernel_libc.cpp`).
