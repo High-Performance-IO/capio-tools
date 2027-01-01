@@ -63,8 +63,9 @@ All file paths exchanged between clients and servers are **virtual paths** where
    - `ProcessState` (`process_state`) holds process-wide state (`CAPIO_APP_NAME`, working directory, `umask`).
    - `PathResolver` resolves relative paths and symlinks against `CAPIO_DIR` and maps them to virtual paths.
    - `FileDescriptorTable` (`fd_table`) maps open descriptors to `DescriptorObject` instances (`FileObject` for files
-     and directories, `CapioRing` for `io_uring` instances). Its lock is non-recursive, protected across `fork()`, and
-     serialized to `/dev/shm` via `createSnapshot()` across `exec()`.
+     and directories, `CapioRing` for `io_uring` instances). Its lock is non-recursive and protected across `fork()`.
+     `FileDescriptorSnapshot` owns the snapshot file format and `/dev/shm` serialization/I/O; the table's
+     `FileDescriptorTable(long)` and `createSnapshot()` methods remain the exec-facing facade.
    - `ThreadContext` (`thread_context`) owns each thread's `Cache` (`cache`) and `ClientRequests`
      (`client_requests`). The `Cache` facade delegates to `WriteCache`, `ReadCache`, `ConsentCache`, and
      `ReadCacheFS`, each in its own `utils/*_cache.hpp` and `src/*_cache.cpp` pair. Forked children defer

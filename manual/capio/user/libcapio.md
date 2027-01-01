@@ -134,6 +134,8 @@ Every POSIX method on `CapioClient` (`open`, `openAt`, `creat`, `close`, `closeR
   - Descriptors opened with `O_APPEND` are positioned at EOF automatically.
   - Cross-boundary `rename` between a CAPIO memory file and an external path returns `-EXDEV`.
   - Removing `CAPIO_DIR` itself is refused (`-EBUSY` for `rmdir`, `-EISDIR` for `unlink`).
+  - **Exec snapshots**: CAPIO preserves the open files it tracks across `execve` according to their close-on-exec
+    flags; the snapshot file is handled internally.
   - `fsync` and `fdatasync` on memory-variant CAPIO files flush the client write cache to the server.
 - **Thread safety**: All threads of a process share one underlying CAPIO client connection serialized by an internal
   mutex.
