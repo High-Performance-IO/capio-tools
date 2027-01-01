@@ -20,7 +20,9 @@ The window is native, drawn with egui (eframe, with OpenGL), on Linux and macOS.
 (`table.rs`, `charts.rs`, `canvas.rs`, `reply.rs`, `fmt.rs`). `style.rs` has the look: the fonts (Inter, in
 `assets/fonts`), the colours of the light and the dark theme, the cards, the page headers and the side bar. The views read `src/dashboard.rs` directly: each frame
 takes the sections of the state that changed, and the dashboard asks for a new frame when one does. What blocks, such as
-a request to a server, runs in a thread, which sends its answer back.
+a request to a server, runs in a thread, which sends its answer back. On Linux Wayland, winit's Adwaita client-side
+decorations are enabled, so the title bar follows the desktop's light/dark theme and button layout instead of the
+basic fallback frame. Wayland does not provide compositor-drawn title bars for arbitrary applications.
 
 The manual is packed in the program. `src/ui/docs.rs` writes it once in the cache folder (`~/.cache/capio-tools` or
 `~/Library/Caches/capio-tools`) and opens its pages in the browser. A build without it opens the website.
@@ -38,7 +40,9 @@ The tailnet node of CAPIO discards the logs of libtailscale: `native/monitor.cma
 them while the monitor joins the tailnet.
 
 The icon of the application is `assets/icons/app.svg`: the window uses it, `packaging/deb.sh` installs it for the
-desktop of Linux, and `packaging/macos.sh` makes the `.icns` of `capio-tools.app` from it.
+desktop of Linux, and `packaging/macos.sh` makes the `.icns` of `capio-tools.app` from it. On Linux a window opened
+from a build tree also puts its `.desktop` entry and icon in `~/.local/share`, so that Wayland compositors, which
+take the icon of a window from the entry that has its `app_id`, show it too.
 
 ## Build and tests
 
