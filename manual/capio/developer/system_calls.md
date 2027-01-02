@@ -14,6 +14,9 @@ subclass the handler). For example, `CapioCopy::copyFileRange()` remains the sys
 validate endpoint access modes and copy ranges separately; its public API and return codes are unchanged.
 `CapioStat::statxAt()` likewise keeps path resolution in the syscall facade while the private `statxResolved()` helper
 handles the final server query or FS-variant consent step; its public API and return codes are unchanged.
+`CapioStat::faccessat()` follows the same pattern: path resolution stays in the facade while the private
+`accessResolved()` helper handles the final accessibility query or FS-variant consent step; its public API and return
+codes are unchanged.
 
 Every handler returns a `CPResult_t` (`capio/posix/utils/types.hpp`):
 
