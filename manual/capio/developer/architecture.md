@@ -69,8 +69,10 @@ All file paths exchanged between clients and servers are **virtual paths** where
    - `ThreadContext` (`thread_context`) owns each thread's `Cache` (`cache`) and `ClientRequests`
      (`client_requests`). `ClientRequests` keeps the RPC methods and reply handling, while
      `ClientRequestSerializer` owns fixed-size request formatting, queue writes, and long-path
-     `CAPIO_REQUEST_PATH_PART` chunking. The serializer borrows the request queue after `ClientRequests`
-     constructs it. The `Cache` facade delegates to `WriteCache`, `ReadCache`, `ConsentCache`, and
+     `CAPIO_REQUEST_PATH_PART` chunking. Its `send(code, arguments, path)` method splits path-bearing
+     requests automatically; `sendFormatted()` handles non-path requests, which cannot be split. The
+     serializer borrows the request queue after `ClientRequests` constructs it. The `Cache` facade
+     delegates to `WriteCache`, `ReadCache`, `ConsentCache`, and
      `ReadCacheFS`, each in its own `utils/*_cache.hpp` and `src/*_cache.cpp` pair. Forked children defer
      initialization until `ThreadContext::settle()` to avoid allocating under glibc's fork malloc lock.
    - `Kernel` (`utils/kernel.hpp`, `src/kernel.cpp`) wraps every raw kernel syscall CAPIO makes itself via
