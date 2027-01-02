@@ -10,7 +10,8 @@ The system call handlers live in `capio/posix` and are compiled into both `libca
 Domain handlers live in `capio/posix/handlers/capio_<domain>.hpp` and `capio/posix/src/capio_<domain>.cpp` (for example
 `CapioOpen`, `CapioRead`, `CapioStat`). Each intercepted syscall gets one public static member named after it in
 camelCase (`open`, `openAt`, `creat`). Shared internal steps are `private` (or `protected` when unit-test fixtures
-subclass the handler).
+subclass the handler). For example, `CapioCopy::copyFileRange()` remains the syscall facade while private helpers
+validate endpoint access modes and copy ranges separately; its public API and return codes are unchanged.
 
 Every handler returns a `CPResult_t` (`capio/posix/utils/types.hpp`):
 
