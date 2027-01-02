@@ -55,9 +55,11 @@ Then register it in `CapioSyscallAdapter::buildSyscallTable()`, guarding archite
 If the syscall needs a new server request:
 
 1. Add a `CAPIO_REQUEST_*` constant in `capio/common/requests.hpp` and increment `CAPIO_NR_REQUESTS`.
-2. Add a request helper in `ClientRequests` (`capio/posix/utils/client_requests.hpp` / `src/client_requests.cpp`). Put
-   any path argument last in the fixed-size `CAPIO_REQ_MAX_SIZE` message so spaces are preserved; use
-   `CAPIO_REQUEST_PATH_PART` chunks for paths that exceed a single slot.
+2. Add a request helper in `ClientRequests` (`capio/posix/utils/client_requests.hpp` / `src/client_requests.cpp`).
+   `ClientRequestSerializer` (`capio/posix/utils/client_request_serializer.hpp` /
+   `capio/posix/src/client_request_serializer.cpp`) owns request framing and path chunking. Put any path argument last
+   in the fixed-size `CAPIO_REQ_MAX_SIZE` message so spaces are preserved; use `CAPIO_REQUEST_PATH_PART` chunks for
+   paths that exceed a single slot.
 3. Declare the server handler in `capio/server/include/handlers.hpp`, implement it in `capio/server/src/handlers/`, and
    register it in `ClientRequestManager` (`capio/server/src/client_request_manager.cpp`).
 

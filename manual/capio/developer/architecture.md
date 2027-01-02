@@ -67,7 +67,10 @@ All file paths exchanged between clients and servers are **virtual paths** where
      `FileDescriptorSnapshot` owns the snapshot file format and `/dev/shm` serialization/I/O; the table's
      `FileDescriptorTable(long)` and `createSnapshot()` methods remain the exec-facing facade.
    - `ThreadContext` (`thread_context`) owns each thread's `Cache` (`cache`) and `ClientRequests`
-     (`client_requests`). The `Cache` facade delegates to `WriteCache`, `ReadCache`, `ConsentCache`, and
+     (`client_requests`). `ClientRequests` keeps the RPC methods and reply handling, while
+     `ClientRequestSerializer` owns fixed-size request formatting, queue writes, and long-path
+     `CAPIO_REQUEST_PATH_PART` chunking. The serializer borrows the request queue after `ClientRequests`
+     constructs it. The `Cache` facade delegates to `WriteCache`, `ReadCache`, `ConsentCache`, and
      `ReadCacheFS`, each in its own `utils/*_cache.hpp` and `src/*_cache.cpp` pair. Forked children defer
      initialization until `ThreadContext::settle()` to avoid allocating under glibc's fork malloc lock.
    - `Kernel` (`utils/kernel.hpp`, `src/kernel.cpp`) wraps every raw kernel syscall CAPIO makes itself via
