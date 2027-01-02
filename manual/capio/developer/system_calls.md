@@ -12,6 +12,8 @@ Domain handlers live in `capio/posix/handlers/capio_<domain>.hpp` and `capio/pos
 camelCase (`open`, `openAt`, `creat`). Shared internal steps are `private` (or `protected` when unit-test fixtures
 subclass the handler). For example, `CapioCopy::copyFileRange()` remains the syscall facade while private helpers
 validate endpoint access modes and copy ranges separately; its public API and return codes are unchanged.
+`CapioStat::statxAt()` likewise keeps path resolution in the syscall facade while the private `statxResolved()` helper
+handles the final server query or FS-variant consent step; its public API and return codes are unchanged.
 
 Every handler returns a `CPResult_t` (`capio/posix/utils/types.hpp`):
 
